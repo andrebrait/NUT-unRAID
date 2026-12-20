@@ -1,0 +1,40 @@
+{
+  "labels": {
+    "title": "SAI (NUT)",
+    "status": "Estado:",
+    "battery": "Batería:",
+    "load": "Carga:",
+    "settings": "Ir a los ajustes de NUT",
+    "upsStatus": "Estado del SAI:",
+    "batteryCharge": "Carga de la batería:",
+    "runtimeLeft": "Autonomía restante:",
+    "nominalPower": "Potencia nominal:",
+    "loading": "Leyendo datos del SAI…"
+  },
+  "states": {
+    "OL": "Con corriente de red",
+    "OB": "Funcionando con batería",
+    "BYPASS": "En derivación",
+    "CHRG": "Cargando la batería",
+    "DISCHRG": "Descargando la batería",
+    "LB": "Batería baja",
+    "HB": "Batería alta",
+    "RB": "Sustituir la batería",
+    "CAL": "Calibrando",
+    "OVER": "Sobrecarga",
+    "TRIM": "Reduciendo la tensión de entrada",
+    "BOOST": "Elevando la tensión de entrada",
+    "OFF": "SAI sin conexión",
+    "FSD": "Apagado forzado en curso",
+    "ALARM": "Alarmas activas",
+    "ECO": "Modo ECO",
+    "HE": "Modo de alta eficiencia"
+  },
+  "messages": {
+    "refreshing": "Actualizando…",
+    "unknownStatus": "Estado desconocido",
+    "alarmActive": "Alarma del SAI activa",
+    "alarmTitle": "Alarmas activas del SAI:",
+    "error": "Error (consulta el registro)"
+  }
+}

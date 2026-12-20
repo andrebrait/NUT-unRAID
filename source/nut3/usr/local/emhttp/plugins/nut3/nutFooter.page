@@ -117,6 +117,22 @@ $(function() {
 <script src="<?=autov('/plugins/nut3/js/nut-dw.js');?>"></script>
 <?
 $pluginname = "UPS(NUT)";
+require_once '/usr/local/emhttp/plugins/nut3/include/nut_dashboard_i18n.php';
+$nut_dashboard_locale = nut_dashboard_locale();
+$nut_dashboard_catalog = nut_dashboard_catalog($nut_dashboard_locale);
+$nut_dashboard_labels = array_replace([
+    'title' => '_(UPS(NUT))_',
+    'status' => 'Status:',
+    'battery' => 'Battery:',
+    'load' => 'Load:',
+    'settings' => '_(Go to NUT Settings)_',
+    'upsStatus' => 'UPS Status:',
+    'batteryCharge' => 'Battery Charge:',
+    'runtimeLeft' => 'Runtime Left:',
+    'nominalPower' => 'Nominal Power:',
+    'loading' => 'Please wait, retrieving UPS information...',
+], $nut_dashboard_catalog['labels'] ?? []);
+$nut_dashboard_labels = array_map('htmlspecialchars', $nut_dashboard_labels);
 
 if(version_compare(parse_ini_file('/etc/unraid-version')['version'],'7.1.99', '>')) {
 // -------------------------------------------------------------
@@ -124,22 +140,22 @@ if(version_compare(parse_ini_file('/etc/unraid-version')['version'],'7.1.99', '>
 // -------------------------------------------------------------
 $mytiles[$pluginname]['column2'] =
 <<<EOT
-<tbody id="tblUPSNUTDash" title="_(UPS(NUT))_">
+<tbody id="tblUPSNUTDash" title="{$nut_dashboard_labels['title']}">
     <tr>
     <td>
         <span class='tile-header'>
         <span class='tile-header-left'>
           <i class='icon-ups f32'></i>
           <div class='section'>
-              <h3 class='tile-header-main'>_(UPS(NUT))_</h3>
-              <span><span style="margin-right:6px;">Status: <span class="nutalarms"></span><i class="nutdsicon fa fa-question-circle black-text"></i></span><span style="margin-right:6px;">Battery: <span class="nutdcc green-text"><i class="fa fa-spinner fa-spin icon" style="color:inherit;"></i></span></span><span>Load: <span class="nut_loadpct"><i class="fa fa-spinner fa-spin icon"></i></span></span></span>
+              <h3 class='tile-header-main'>{$nut_dashboard_labels['title']}</h3>
+              <span><span style="margin-right:6px;">{$nut_dashboard_labels['status']} <span class="nutalarms"></span><i class="nutdsicon fa fa-question-circle black-text"></i></span><span style="margin-right:6px;">{$nut_dashboard_labels['battery']} <span class="nutdcc green-text"><i class="fa fa-spinner fa-spin icon" style="color:inherit;"></i></span></span><span>{$nut_dashboard_labels['load']} <span class="nut_loadpct"><i class="fa fa-spinner fa-spin icon"></i></span></span></span>
           </div>
         </span>
         <span class='tile-header-right'>
             <span class='tile-ctrl'>
             </span>
             <span class='tile-header-right-controls'>
-            <a href='/Settings/NUTsettings' title='_(Go to NUT Settings)_'>
+            <a href='/Settings/NUTsettings' title='{$nut_dashboard_labels['settings']}'>
                 <i class='fa fa-fw fa-cog control'></i>
             </a>
             </span>
@@ -147,10 +163,10 @@ $mytiles[$pluginname]['column2'] =
         </span>
     </td>
     </tr>
-    <tr><td style="display: flex;"><span class="w36 ups">UPS Status:</span><span class="nut_status"></span></td></tr>
-    <tr><td><span class="w36 ups">Battery Charge:</span><span class="nut_bcharge"><i class="fa fa-spinner fa-spin"></i> <em>Please wait, retrieving UPS information...</em></span></td></tr>
-    <tr><td><span class="w36 ups">Runtime Left:</span><span class="nut_timeleft"><i class="fa fa-spinner fa-spin"></i> <em>Please wait, retrieving UPS information...</em></span></td></tr>
-    <tr><td><span class="w36 ups">Nominal Power:</span><span class="nut_nompower"><i class="fa fa-spinner fa-spin"></i> <em>Please wait, retrieving UPS information...</em></span><div class="nut_others" style="display:none"></div></td></tr>
+    <tr><td style="display: flex;"><span class="w36 ups">{$nut_dashboard_labels['upsStatus']}</span><span class="nut_status"></span></td></tr>
+    <tr><td><span class="w36 ups">{$nut_dashboard_labels['batteryCharge']}</span><span class="nut_bcharge"><i class="fa fa-spinner fa-spin"></i> <em>{$nut_dashboard_labels['loading']}</em></span></td></tr>
+    <tr><td><span class="w36 ups">{$nut_dashboard_labels['runtimeLeft']}</span><span class="nut_timeleft"><i class="fa fa-spinner fa-spin"></i> <em>{$nut_dashboard_labels['loading']}</em></span></td></tr>
+    <tr><td><span class="w36 ups">{$nut_dashboard_labels['nominalPower']}</span><span class="nut_nompower"><i class="fa fa-spinner fa-spin"></i> <em>{$nut_dashboard_labels['loading']}</em></span><div class="nut_others" style="display:none"></div></td></tr>
 </tbody>
 EOT;
 } else {
@@ -159,18 +175,18 @@ EOT;
 // -------------------------------------------------------------
 $mytiles[$pluginname]['column2'] =
 <<<EOT
-<tbody id="tblUPSNUTDash" title="_(UPS(NUT))_">
+<tbody id="tblUPSNUTDash" title="{$nut_dashboard_labels['title']}">
 <tr><td>
 <i class="icon-ups f32"></i>
-<div class="section">_(UPS(NUT))_<br><span><span style="margin-right:6px;">Status: <span class="nutalarms"></span><i class="nutdsicon fa fa-question-circle black-text"></i></span><span style="margin-right:6px;">Battery: <span class="nutdcc green-text"><i class="fa fa-spinner fa-spin icon" style="color:inherit;"></i></span></span><span>Load: <span class="nut_loadpct"><i class="fa fa-spinner fa-spin icon"></i></span></span></span>
+<div class="section">{$nut_dashboard_labels['title']}<br><span><span style="margin-right:6px;">{$nut_dashboard_labels['status']} <span class="nutalarms"></span><i class="nutdsicon fa fa-question-circle black-text"></i></span><span style="margin-right:6px;">{$nut_dashboard_labels['battery']} <span class="nutdcc green-text"><i class="fa fa-spinner fa-spin icon" style="color:inherit;"></i></span></span><span>{$nut_dashboard_labels['load']} <span class="nut_loadpct"><i class="fa fa-spinner fa-spin icon"></i></span></span></span>
 <br><br>
 </div>
-<a href="/Settings/NUTsettings" title="_(Go to NUT Settings)_"><i class="fa fa-fw fa-cog control"></i></a>
+<a href="/Settings/NUTsettings" title="{$nut_dashboard_labels['settings']}"><i class="fa fa-fw fa-cog control"></i></a>
 </td></tr>
-<tr><td style="display: flex;"><span class="w36 ups">UPS Status:</span><span class="nut_status"></span></td></tr>
-<tr><td><span class="w36 ups">Battery Charge:</span><span class="nut_bcharge"><i class="fa fa-spinner fa-spin"></i> <em>Please wait, retrieving UPS information...</em></span></td></tr>
-<tr><td><span class="w36 ups">Runtime Left:</span><span class="nut_timeleft"><i class="fa fa-spinner fa-spin"></i> <em>Please wait, retrieving UPS information...</em></span></td></tr>
-<tr><td><span class="w36 ups">Nominal Power:</span><span class="nut_nompower"><i class="fa fa-spinner fa-spin"></i> <em>Please wait, retrieving UPS information...</em></span><div class="nut_others" style="display:none"></div></td></tr>
+<tr><td style="display: flex;"><span class="w36 ups">{$nut_dashboard_labels['upsStatus']}</span><span class="nut_status"></span></td></tr>
+<tr><td><span class="w36 ups">{$nut_dashboard_labels['batteryCharge']}</span><span class="nut_bcharge"><i class="fa fa-spinner fa-spin"></i> <em>{$nut_dashboard_labels['loading']}</em></span></td></tr>
+<tr><td><span class="w36 ups">{$nut_dashboard_labels['runtimeLeft']}</span><span class="nut_timeleft"><i class="fa fa-spinner fa-spin"></i> <em>{$nut_dashboard_labels['loading']}</em></span></td></tr>
+<tr><td><span class="w36 ups">{$nut_dashboard_labels['nominalPower']}</span><span class="nut_nompower"><i class="fa fa-spinner fa-spin"></i> <em>{$nut_dashboard_labels['loading']}</em></span><div class="nut_others" style="display:none"></div></td></tr>
 </tbody>
 EOT;
 }
@@ -178,10 +194,12 @@ EOT;
 <script type="text/javascript">
 function updateNUTDashboard() {
     if (nutSkipIfHidden('updateNUTDashboard', updateNUTDashboard, <?=$nut_poll_ms?>)) return;
-    $.get({ url: '/plugins/nut3/include/nut_status.php', data: { all: 'false' }, dataType: 'json', timeout: nutPollTimeout }).done(function(data) {
-        nutRenderDash('#tblUPSNUTDash', data);
+    const locale = <?=json_encode($nut_dashboard_locale, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)?>;
+    const messages = <?=json_encode($nut_dashboard_catalog['messages'] ?? [], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)?>;
+    $.get({ url: '/plugins/nut3/include/nut_status.php', data: { all: 'false', dashboard_locale: locale }, dataType: 'json', timeout: nutPollTimeout }).done(function(data) {
+        nutRenderDash('#tblUPSNUTDash', data, messages);
     }).fail(function() { // HTTP or JSON failure, or no answer: the last good status must not stay on screen
-        nutRenderDash('#tblUPSNUTDash', null);
+        nutRenderDash('#tblUPSNUTDash', null, messages);
     }).always(function() {
         nutSchedule('updateNUTDashboard', updateNUTDashboard, <?=$nut_poll_ms?>);
     });

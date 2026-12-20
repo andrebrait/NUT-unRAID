@@ -30,6 +30,14 @@ try {
     $orange = "class='orange-text'";
     $status = array_fill(0,7,"<td>-</td>");
     $all    = ($_GET['all'] ?? '') == 'true';
+    $dashboardCatalog = [];
+    if (isset($_GET['dashboard_locale']) && is_string($_GET['dashboard_locale'])) {
+        require_once __DIR__ . '/nut_dashboard_i18n.php';
+        $dashboardCatalog = nut_dashboard_catalog($_GET['dashboard_locale']);
+        foreach ($dashboardCatalog['states'] ?? [] as $flag => $label) {
+            if (isset($nut_states[$flag])) $nut_states[$flag]['msg'] = $label;
+        }
+    }
 
     if ($nut_running) {
         // optional ups=<name>: any UPS from nut_ups_list, default the GUI UPS
@@ -102,7 +110,7 @@ try {
                         $sevIcon = [1 => '<i class="fa fa-exclamation-triangle"></i> ', 2 => '<i class="fa fa-exclamation-circle"></i> '][$upsStatus['severity']] ?? '';
                         $status[0] = '<td' . (isset($nut_msgSeverity[$upsStatus['severity']]) ? ' class="' . $nut_msgSeverity[$upsStatus['severity']]['css_class'] . '"' : '') . '>' . $sevIcon . implode(' - ', array_map('nut_html', $upsStatus['fulltext'])) . '</td>';
                     } else {
-                        $status[0] = '<td class="' . $nut_msgSeverity[1]['css_class'] . '">Refreshing...</td>';
+                        $status[0] = '<td class="' . $nut_msgSeverity[1]['css_class'] . '">' . nut_html($dashboardCatalog['messages']['refreshing'] ?? 'Refreshing...') . '</td>';
                     }
                     break;
                 case 'battery.charge':
