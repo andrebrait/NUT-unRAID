@@ -114,6 +114,33 @@ lowbatt_cleared() {
     s=" $(timeout "$1" /usr/bin/upsc -- "$UPS" ups.status 2>/dev/null) "
     [[ "$s" == *" OL "* && "$s" != *" OB "* && "$s" != *" LB "* ]]
 }
+
+# The Salicru SPS-ONE HID firmware can underestimate runtime at full charge while online.
+# Restrict this notification-only workaround to the verified local HID variant.
+salicru_runtime_warning() {
+    local readings
+    [[ "$(ups_ident "$UPS")" == *@loopback:3493 ]] || return 1
+    readings="$(timeout "$1" /usr/bin/upsc -- "$UPS" 2>/dev/null)" || return 1
+    awk -F ': ' '
+        $1 == "ups.status" { status = " " $2 " " }
+        $1 == "ups.vendorid" { vendor = tolower($2) }
+        $1 == "ups.productid" { product = tolower($2) }
+        $1 == "driver.version.data" { driver = $2 }
+        $1 == "battery.charge" { charge = $2 }
+        $1 == "battery.runtime" { runtime = $2 }
+        $1 == "battery.runtime.low" { limit = $2 }
+        END {
+            exit !(vendor == "0665" && product == "5161" &&
+                driver == "Salicru HID 0.5-SPS-ONE" &&
+                status ~ / OL / && status ~ / LB / &&
+                status !~ / OB | RB | OFF | FSD / &&
+                charge ~ /^100(\.0+)?$/ &&
+                runtime ~ /^[0-9]+$/ && limit ~ /^[0-9]+$/ &&
+                runtime + 0 < limit + 0 && limit + 0 > 0)
+        }
+    ' <<< "$readings"
+}
+
 feed_upssched() {
     # upsmon forks notifications asynchronously: ONLINE may have cancelled before this worker started. Verify recovery beside
     # the countdown (never delay it), even without upssched. One stale OL followed by OB must not cancel a real outage.
@@ -287,6 +314,11 @@ then
 
 # for any other status messages the user has configured to be reported
 else
+        if [ "$NOTIFYTYPE" == "LOWBATT" ] && salicru_runtime_warning 5 && sleep 5 && salicru_runtime_warning 5; then
+            echo "[${UPS}] Online Salicru at full charge with low estimated runtime; suppressing LOWBATT notification." | logger -t "nut-notify[$$]"
+            exit 0
+        fi
+
         # Some UPSes (e.g. APC Back-UPS BX series) briefly flash LB while online; wait 5s and suppress if cleared
         if [ "$NOTIFYTYPE" == "LOWBATT" ] && power_is_back 5 && sleep 5 && lowbatt_cleared 5; then
             echo "[${UPS}] Transient low battery event cleared while online, suppressing alert." | logger -t "nut-notify[$$]"
