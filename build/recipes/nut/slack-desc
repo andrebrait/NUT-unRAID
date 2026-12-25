@@ -6,7 +6,7 @@ nut: common interface for monitoring and administering UPS hardware. It
 nut: uses a layered approach to connect all the components. Drivers are
 nut: provided for a wide assortment of equipment.
 nut:
-nut: Built from networkupstools/nut master commit 1c4ab78c6 (post-2.8.5)
+nut: Built from networkupstools/nut master commit 425175de1 (post-2.8.5)
 nut: against Unraid 7.3.4 by github.com/andrebrait/NUT-unRAID CI.
 nut: Provided for use on Unraid WITHOUT ANY WARRANTIES.
 nut:
