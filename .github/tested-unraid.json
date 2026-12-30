@@ -28,5 +28,10 @@
     "sha256": "ad184c043729e94bd0b4c924a45b7bbf0e4037cfcfb3b2007fdcc0c4cc4f5c54",
     "package": "nut-2.8.5.1711_g1c4ab78c6-x86_64-3_andrebrait",
     "verified": "2026-12-19"
+  },
+  "7.4.2-rc.2": {
+    "sha256": "93c1431a64c25ee40c39abc71a07e9b540f1ffb34416919176cde9c11c7f89ea",
+    "package": "nut-2.8.5.1711_g1c4ab78c6-x86_64-3_andrebrait",
+    "verified": "2026-12-30"
   }
 }
