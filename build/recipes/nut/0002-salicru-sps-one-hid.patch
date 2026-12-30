@@ -1,0 +1,110 @@
+diff --git a/drivers/salicru-hid.c b/drivers/salicru-hid.c
+index 234719997..69ffced27 100644
+--- a/drivers/salicru-hid.c
++++ b/drivers/salicru-hid.c
+@@ -32,8 +32,9 @@
+ #include "salicru-hid.h"
+ #include "main.h"	/* for getval() */
+ #include "usb-common.h"
++#include "hidparser.h"
+ 
+-#define SALICRU_HID_VERSION	"Salicru HID 0.5"
++#define SALICRU_HID_VERSION	"Salicru HID 0.5-SPS-ONE"
+ /* FIXME: experimental flag to be put in upsdrv_info */
+ 
+ /* Salicru */
+@@ -162,6 +163,7 @@ static hid_info_t salicru_hid2nut[] = {
+   { "battery.runtime.low", ST_FLAG_RW | ST_FLAG_STRING, 10, "UPS.PowerSummary.RemainingTimeLimit", NULL, "%.0f", HU_FLAG_SEMI_STATIC, NULL },
+   { "battery.voltage.nominal", 0, 0, "UPS.PowerSummary.ConfigVoltage", NULL, "%.0f", 0, NULL },
+   { "battery.voltage", 0, 0, "UPS.PowerSummary.Voltage", NULL, "%.2f", 0, NULL },
++  { "battery.voltage", 0, 0, "UPS.BatterySystem.Battery.Voltage", NULL, "%.2f", 0, NULL },
+ 
+   /* UPS page */
+   { "ups.load", 0, 0, "UPS.Output.PercentLoad", NULL, "%.0f", 0, NULL },
+@@ -215,6 +217,7 @@ static hid_info_t salicru_hid2nut[] = {
+ 
+   /* Salicru Twin Pro 2 Descriptors: Sensors */
+   { "ups.load", 0, 0, "UPS.PowerSummary.PercentLoad", NULL, "%.0f", 0, NULL },
++  { "ups.load", 0, 0, "UPS.OutletSystem.Outlet.PercentLoad", NULL, "%.0f", 0, NULL },
+   { "ups.test.result", 0, 0, "UPS.BatterySystem.Battery.Test", NULL, "%s", 0, test_read_info },
+   { "ups.realpower.nominal", 0, 0, "UPS.Flow.[4].ConfigActivePower", NULL, "%.0f", 0, NULL },
+   { "ups.realpower", 0, 0, "UPS.PowerConverter.Output.ActivePower", NULL, "%.0f", 0, NULL },
+@@ -222,6 +225,8 @@ static hid_info_t salicru_hid2nut[] = {
+   { "BOOL", 0, 0, "UPS.PowerSummary.PresentStatus.OverTemperature", NULL, NULL, 0, overheat_info },
+   { "input.frequency", 0, 0, "UPS.PowerConverter.Input.[1].Frequency", NULL, "%.1f", 0, NULL },
+   { "input.voltage", 0, 0, "UPS.PowerConverter.Input.[1].Voltage", NULL, "%.1f", 0, NULL },
++  { "input.frequency", 0, 0, "UPS.PowerConverter.Input.Frequency", NULL, "%.1f", 0, NULL },
++  { "input.voltage", 0, 0, "UPS.PowerConverter.Input.Voltage", NULL, "%.1f", 0, NULL },
+   { "output.frequency", 0, 0, "UPS.PowerConverter.Output.Frequency", NULL, "%.1f", 0, NULL },
+   { "output.voltage", 0, 0, "UPS.PowerConverter.Output.Voltage", NULL, "%.1f", 0, NULL },
+   { "output.voltage.nominal", 0, 0, "UPS.PowerSummary.ConfigVoltage", NULL, "%.0f", 0, NULL },
+@@ -232,6 +237,12 @@ static hid_info_t salicru_hid2nut[] = {
+   { "test.battery.start.deep", 0, 0, "UPS.BatterySystem.Battery.Test", NULL, "2", HU_TYPE_CMD, NULL },
+   { "test.battery.stop", 0, 0, "UPS.BatterySystem.Battery.Test", NULL, "3", HU_TYPE_CMD, NULL },
+ 
++  /* SPS ONE uses the outlet collection for the inverter timers. */
++  { "ups.timer.shutdown", 0, 0, "UPS.OutletSystem.Outlet.DelayBeforeShutdown", NULL, "%.0f", 0, NULL },
++  { "ups.timer.start", 0, 0, "UPS.OutletSystem.Outlet.DelayBeforeStartup", NULL, "%.0f", 0, NULL },
++  { "load.off.delay", 0, 0, "UPS.OutletSystem.Outlet.DelayBeforeShutdown", NULL, DEFAULT_OFFDELAY, HU_TYPE_CMD, NULL },
++  { "load.on.delay", 0, 0, "UPS.OutletSystem.Outlet.DelayBeforeStartup", NULL, DEFAULT_ONDELAY, HU_TYPE_CMD, NULL },
++
+   /* end of structure. */
+   { NULL, 0, 0, NULL, NULL, NULL, 0, NULL }
+ };
+@@ -273,6 +284,48 @@ static int salicru_claim(HIDDevice_t *hd)
+ 	}
+ }
+ 
++static int salicru_fix_report_desc(HIDDevice_t *hd, HIDDesc_t *desc)
++{
++	/* The Cypress ID is shared. Use this layout only with an explicitly
++	 * selected Salicru subdriver and the SPS ONE report signature. */
++	if (disable_fix_report_desc || hd->VendorID != 0x0665 || hd->ProductID != 0x5161) {
++		return 0;
++	}
++
++	HIDData_t *input_voltage = FindObject_with_ID_Node(desc, 0x18, USAGE_POW_VOLTAGE);
++	HIDData_t *input_frequency = FindObject_with_ID_Node(desc, 0x19, USAGE_POW_FREQUENCY);
++	HIDData_t *output_voltage = FindObject_with_ID_Node(desc, 0x1b, USAGE_POW_VOLTAGE);
++	HIDData_t *output_frequency = FindObject_with_ID_Node(desc, 0x1c, USAGE_POW_FREQUENCY);
++	HIDData_t *battery_voltage = FindObject_with_ID_Node(desc, 0x20, USAGE_POW_VOLTAGE);
++
++	HIDData_t *const voltage_reports[] = {input_voltage, output_voltage, battery_voltage};
++	HIDData_t *const frequency_reports[] = {input_frequency, output_frequency};
++	size_t i;
++
++	for (i = 0; i < sizeof(voltage_reports) / sizeof(*voltage_reports); i++) {
++		const HIDData_t *report = voltage_reports[i];
++		if (!report || report->Size != 16 || report->Unit != 0x00f0d121 || report->UnitExp != 1) {
++			return 0;
++		}
++	}
++	for (i = 0; i < sizeof(frequency_reports) / sizeof(*frequency_reports); i++) {
++		const HIDData_t *report = frequency_reports[i];
++		if (!report || report->Size != 16 || report->Unit != 0x0000f001 || report->UnitExp != 1) {
++			return 0;
++		}
++	}
++
++	/* The SPS ONE encodes both measurements in tenths, despite declaring
++	 * exponent +1. libhid subtracts the HID voltage unit's exponent of 7. */
++	for (i = 0; i < sizeof(voltage_reports) / sizeof(*voltage_reports); i++) {
++		voltage_reports[i]->UnitExp = 6;
++	}
++	for (i = 0; i < sizeof(frequency_reports) / sizeof(*frequency_reports); i++) {
++		frequency_reports[i]->UnitExp = -1;
++	}
++	return 1;
++}
++
+ subdriver_t salicru_subdriver = {
+ 	SALICRU_HID_VERSION,
+ 	salicru_claim,
+@@ -281,6 +334,6 @@ subdriver_t salicru_subdriver = {
+ 	salicru_format_model,
+ 	salicru_format_mfr,
+ 	salicru_format_serial,
+-	fix_report_desc,
++	salicru_fix_report_desc,
+ 	NULL,
+ };

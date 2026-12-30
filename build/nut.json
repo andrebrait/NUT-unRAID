@@ -51,6 +51,12 @@
       "file": "build/recipes/nut/0001-upsclient-starttls-protver.patch",
       "binary": "usr/lib64/libupsclient.so.7",
       "binary_marker": "STARTTLS session is active, continuing with unrecognized protocol version reply"
+    },
+    {
+      "id": "Salicru SPS ONE: correct HID report units and outlet mappings for explicitly selected Salicru HID subdriver",
+      "file": "build/recipes/nut/0002-salicru-sps-one-hid.patch",
+      "binary": "usr/libexec/nut/usbhid-ups",
+      "binary_marker": "Salicru HID 0.5-SPS-ONE"
     }
   ],
   "runtime_packages": [
