@@ -48,7 +48,7 @@
     }
 
     /* fill the dashboard tile under `root` ("#tblUPSNUTDash" or the legacy "#db-box1") from nut_status.php?all=false */
-    window.nutRenderDash = function (root, data) {
+    window.nutRenderDash = function (root, data, messages = {}) {
         var $r = $(root);
         /* class in the dashboard tiles, id in the legacy (Unraid before 6.12) tile */
         var $alarms = $('.nutalarms, #nutalarms');
@@ -66,22 +66,25 @@
             if (d[0].includes('red-text')) setIcon($icon, 'fa-exclamation-circle red-text', st);
             else if (d[0].includes('orange-text')) setIcon($icon, 'fa-exclamation-circle orange-text', st);
             else if (d[0].includes('green-text')) setIcon($icon, 'fa-check-circle green-text', st);
-            else setIcon($icon, 'fa-question-circle black-text', st || 'Unknown Status');
+            else setIcon($icon, 'fa-question-circle black-text', st || messages.unknownStatus || 'Unknown Status');
 
             var bc = $r.find('.nut_bcharge').text(), cc = d[1].includes('red-text') ? 'red-text' : d[1].includes('orange-text') ? 'orange-text' : d[1].includes('green-text') ? 'green-text' : 'black-text';
             $('.nutdcc').attr('class', 'nutdcc ' + cc).text(bc || '-');
 
             if (data.success.alarms) {
-                $alarms.html("<i class='red-text fa fa-bell faa-ring animated'></i><span class='nut-sr'>UPS alarm active</span> ")
-                    .attr('title', '<b>NUT Active UPS Alarm(s):</b><br>- ' + data.success.alarms.join('<br>- ')).show();
+                $alarms.html("<i class='red-text fa fa-bell faa-ring animated'></i><span class='nut-sr'></span> ")
+                    .attr('title', '<b>' + (messages.alarmTitle || 'NUT Active UPS Alarm(s):') + '</b><br>- ' + data.success.alarms.join('<br>- ')).show();
+                $alarms.find('.nut-sr').text(messages.alarmActive || 'UPS alarm active');
             } else {
                 $alarms.html('').attr('title', '').hide();
             }
         } else {
-            var err = "<i class='red-text fa fa-times-circle'></i> <em>Error (check logs)</em>";
-            setIcon($('.nutdsicon'), 'fa-times-circle red-text', 'Error (check logs)');
+            var errorText = messages.error || 'Error (check logs)';
+            var err = $("<span><i class='red-text fa fa-times-circle'></i> <em></em></span>");
+            err.find('em').text(errorText);
+            setIcon($('.nutdsicon'), 'fa-times-circle red-text', errorText);
             $('.nutdcc').html("<i class='red-text fa fa-times-circle'></i>");
-            $r.find('.nut_status, .nut_bcharge, .nut_timeleft, .nut_nompower').html(err);
+            $r.find('.nut_status, .nut_bcharge, .nut_timeleft, .nut_nompower').html(err.html());
             $r.find('.nut_loadpct').html("<i class='red-text fa fa-times-circle'></i>");
             // nothing from the last good answer may stay on show: secondary UPSes and the alarm bell
             $r.find('.nut_others').empty().hide();
